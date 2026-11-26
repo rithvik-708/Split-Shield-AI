@@ -2,9 +2,11 @@
  * Privacy Vault — every mapping held in this browser's IndexedDB.
  * Nothing on this screen is ever transmitted to Firebase.
  */
-import { Download, Eye, EyeOff, HardDrive, KeyRound, Trash2 } from 'lucide-react';
+import { Download, Eye, EyeOff, FileText, HardDrive, KeyRound, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { usePrivacyVault } from '../hooks/usePrivacyVault';
+import { exportSanitizedPdf, exportSanitizedTxt } from '../lib/exportDocument';
+import { tokenizeFreeText } from '../lib/tokenizer';
 import { useCases } from '../state/CaseContext';
 import { Badge, Button, EmptyState, EntityChip, Panel } from './ui';
 
@@ -15,6 +17,7 @@ export function PrivacyVault() {
   const [revealAll, setRevealAll] = useState(false);
   const [filter, setFilter] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const titles = useMemo(() => Object.fromEntries(cases.map((c) => [c.caseId, c.title])), [cases]);
   const openIds = new Set(cases.map((c) => c.caseId));
@@ -29,16 +32,19 @@ export function PrivacyVault() {
       return n;
     });
 
-  const exportSanitized = (caseId: string) => {
+  const exportSanitized = (caseId: string, format: 'txt' | 'pdf') => {
     const c = cases.find((x) => x.caseId === caseId);
     if (!c) return;
-    const tok = tokenizeCase(c);
-    const blob = new Blob([tok.sanitizedText], { type: 'text/plain' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${c.title.replace(/[^\w-]+/g, '_')}.sanitized.txt`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    setExportError(null);
+    try {
+      const tok = tokenizeCase(c);
+      // Titles can carry PII (filenames, first lines) — the filename and PDF header use the tokenized title.
+      const title = tokenizeFreeText(c.title, c.caseId, [...mappings, ...tok.mappings], c.dismissed).sanitizedText;
+      if (format === 'pdf') exportSanitizedPdf(tok.sanitizedText, title);
+      else exportSanitizedTxt(tok.sanitizedText, title);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : 'Export failed');
+    }
   };
 
   if (error) return <EmptyState icon={<HardDrive className="size-5" />} title="Vault unavailable" body={error} />;
@@ -58,10 +64,16 @@ export function PrivacyVault() {
           {revealAll ? <EyeOff className="size-4" /> : <Eye className="size-4" />} {revealAll ? 'Hide all' : 'Reveal all'}
         </Button>
         {filter && openIds.has(filter) && (
-          <Button onClick={() => exportSanitized(filter)}>
-            <Download className="size-4" /> Export sanitized document
-          </Button>
+          <>
+            <Button onClick={() => exportSanitized(filter, 'txt')} data-testid="export-txt" title="Export sanitized document as plain text">
+              <Download className="size-4" /> Export .txt
+            </Button>
+            <Button onClick={() => exportSanitized(filter, 'pdf')} data-testid="export-pdf" title="Export sanitized document as PDF">
+              <FileText className="size-4" /> Export .pdf
+            </Button>
+          </>
         )}
+        {exportError && <span className="text-[12px] text-danger">{exportError}</span>}
         <div className="ml-auto flex items-center gap-2">
           {confirmClear ? (
             <>

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { RAW_PII, removeLanguageModel, stubFirebase, stubLanguageModel } from './fixtures';
 
 test.describe('SplitShield end-to-end', () => {
@@ -82,6 +83,15 @@ test.describe('SplitShield end-to-end', () => {
     // Vault shows the mappings locally
     await page.getByRole('link', { name: 'Privacy Vault' }).click();
     await expect(page.getByTestId('vault-table')).toContainText('{{GOV_ID_1}}');
+
+    // Sanitized PDF export is generated locally and carries no raw identifiers
+    await page.getByLabel('Filter by case').selectOption({ index: 1 });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-pdf').click()]);
+    expect(download.suggestedFilename()).toMatch(/\.sanitized\.pdf$/);
+    const pdf = (await readFile((await download.path())!)).toString('latin1');
+    expect(pdf.startsWith('%PDF-')).toBe(true);
+    expect(pdf).toContain('{{GOV_ID_1}}');
+    for (const pii of ['2345 6789 0124', '9876543210', 'ABCPV1234K', ...RAW_PII]) expect(pdf, `pdf leaked ${pii}`).not.toContain(pii);
   });
 
   test('Air-Gap on an unsupported browser refuses and makes zero network model calls', async ({ page }) => {
