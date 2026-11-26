@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// SplitShield stores ONLY sanitized records. Each anonymous user can read and
+// write only their own subtree. Writes containing fields that would hold raw
+// data (rawText, mappings, original, vault) are rejected outright.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function noRawFields() {
+      return !request.resource.data.keys().hasAny(['rawText', 'mappings', 'original', 'vault', 'image']);
+    }
+
+    function smallStrings() {
+      return request.resource.data.keys().hasAll(['ownerUid'])
+        && request.resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{uid}/cases/{caseId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && noRawFields()
+        && smallStrings()
+        && request.resource.data.caseId == caseId
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.sanitizedText is string
+        && request.resource.data.sanitizedText.size() < 200000;
+
+      match /history/{entryId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && noRawFields()
+          && smallStrings()
+          && request.resource.data.caseId == caseId
+          && request.resource.data.sanitizedPrompt is string
+          && request.resource.data.sanitizedResponse is string
+          && request.resource.data.sanitizedPrompt.size() < 400000;
+        allow update: if false;
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+@source './';
+@source '../extension';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-ink-950: #0b0d0e;
+  --color-ink-900: #111416;
+  --color-ink-850: #15191b;
+  --color-ink-800: #1a1f22;
+  --color-ink-700: #252b2f;
+  --color-ink-600: #343b40;
+  --color-ink-500: #4b545a;
+  --color-ink-400: #6f7a81;
+  --color-ink-300: #9aa4aa;
+  --color-ink-200: #c6cdd1;
+  --color-ink-100: #e6eaec;
+
+  /* Local = emerald, Cloud = cyan, Risk = amber/rose */
+  --color-local: #34d399;
+  --color-local-dim: #0f3a2c;
+  --color-cloud: #22d3ee;
+  --color-cloud-dim: #0b3640;
+  --color-warn: #fbbf24;
+  --color-danger: #fb7185;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink-950);
+  color: var(--color-ink-100);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-local) 35%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-700) transparent;
+}
+
+/* Entity category colour tokens, used by highlight chips */
+.ent-PERSON { --ent: #a78bfa; }
+.ent-PHONE { --ent: #f472b6; }
+.ent-EMAIL { --ent: #60a5fa; }
+.ent-GOV_ID { --ent: #fb7185; }
+.ent-ADDRESS { --ent: #fbbf24; }
+.ent-ACCOUNT_NO { --ent: #2dd4bf; }
+
+.ent-mark {
+  background: color-mix(in oklab, var(--ent) 16%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in oklab, var(--ent) 70%, transparent);
+  border-radius: 3px;
+  padding: 0 1px;
+  cursor: pointer;
+}
+.ent-mark:hover {
+  background: color-mix(in oklab, var(--ent) 28%, transparent);
+}
+.ent-token {
+  color: var(--ent);
+  background: color-mix(in oklab, var(--ent) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ent) 30%, transparent);
+  border-radius: 4px;
+  padding: 0 3px;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  white-space: nowrap;
+}
+.ent-dot {
+  background: var(--ent);
+}
+.ent-text {
+  color: var(--ent);
+}
+
+.doc-text {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.pulse-dot {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot { animation: none; }
+}

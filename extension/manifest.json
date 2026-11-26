@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "SplitShield — Privacy Firewall",
+  "short_name": "SplitShield",
+  "version": "0.1.0",
+  "description": "Select text on any page, tokenize sensitive identifiers locally, and save a sanitized case. Raw text never leaves your device.",
+  "minimum_chrome_version": "139",
+  "permissions": ["contextMenus", "sidePanel", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "Open SplitShield" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "parameters": {
+    "cloud_fallback_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "description": "Cloud model used when PREFER_ON_DEVICE cannot run locally (consented, pre-masked input only).",
+      "valueType": "STRING"
+    },
+    "cloud_reasoning_model": {
+      "defaultValue": { "value": "gemini-3.8-flash" },
+      "description": "Cloud model for consented escalation: multi-turn Q&A, clause analysis, PDF/audio, Search grounding.",
+      "valueType": "STRING"
+    },
+    "local_char_threshold": {
+      "defaultValue": { "value": "12000" },
+      "description": "Max characters per on-device chunk (Web on-device limit is 9,216 tokens; countTokens is not used).",
+      "valueType": "NUMBER"
+    },
+    "feature_search_grounding": {
+      "defaultValue": { "value": "true" },
+      "description": "Enable Grounding with Google Search in the Escalation Workbench.",
+      "valueType": "BOOLEAN"
+    },
+    "feature_pdf_analysis": {
+      "defaultValue": { "value": "true" },
+      "description": "Enable local PDF text extraction + sanitized cloud analysis.",
+      "valueType": "BOOLEAN"
+    },
+    "feature_audio_analysis": {
+      "defaultValue": { "value": "true" },
+      "description": "Enable local audio transcription (Prompt API) + sanitized cloud analysis.",
+      "valueType": "BOOLEAN"
+    }
+  }
+}
